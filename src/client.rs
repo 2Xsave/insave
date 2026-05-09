@@ -4,8 +4,8 @@ use crate::{
     metadata::{metadata_document, path_to_string, PostMetadata},
 };
 use anyhow::{anyhow, Context, Result};
-use reqwest::header::CONTENT_LENGTH;
 use rand::{seq::SliceRandom, Rng};
+use reqwest::header::CONTENT_LENGTH;
 use reqwest::{
     header::{self, HeaderMap, HeaderName, HeaderValue},
     Client, Method, Proxy,
@@ -277,7 +277,12 @@ impl InstagramClient {
         Ok(response.text().await?)
     }
 
-    pub async fn download_video(&self, url: &str, destination: &Path, max_size_mb: Option<u64>) -> Result<PathBuf> {
+    pub async fn download_video(
+        &self,
+        url: &str,
+        destination: &Path,
+        max_size_mb: Option<u64>,
+    ) -> Result<PathBuf> {
         if let Some(parent) = destination.parent() {
             tokio_fs::create_dir_all(parent).await?;
         }
@@ -358,13 +363,15 @@ impl InstagramClient {
                         .map(|ext| ext.to_string_lossy().to_string())
                         .unwrap_or_else(|| "jpg".into())
                 } else {
-                    url.split('?').next()
+                    url.split('?')
+                        .next()
                         .and_then(|path| Path::new(path).extension())
                         .map(|ext| ext.to_string_lossy().to_string())
                         .unwrap_or_else(|| "jpg".into())
                 }
             } else {
-                url.split('?').next()
+                url.split('?')
+                    .next()
                     .and_then(|path| Path::new(path).extension())
                     .map(|ext| ext.to_string_lossy().to_string())
                     .unwrap_or_else(|| "jpg".into())
@@ -446,7 +453,12 @@ impl InstagramClient {
         self.download_into_memory(url, headers, max_size_mb).await
     }
 
-    async fn download_into_memory(&self, url: &str, headers: HeaderMap, max_size_mb: Option<u64>) -> Result<Vec<u8>> {
+    async fn download_into_memory(
+        &self,
+        url: &str,
+        headers: HeaderMap,
+        max_size_mb: Option<u64>,
+    ) -> Result<Vec<u8>> {
         let mut response = self.send_request(Method::GET, url, headers, None).await?;
 
         if let Some(max_mb) = max_size_mb {

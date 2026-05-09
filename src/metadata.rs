@@ -7,10 +7,9 @@ use serde_json::Value;
 use std::collections::HashMap;
 
 lazy_static! {
-    static ref JSON_SCRIPT_RE: Regex = Regex::new(
-        r#"<script[^>]*type=["']application/json["'][^>]*>(?P<payload>.*?)</script>"#
-    )
-    .unwrap();
+    static ref JSON_SCRIPT_RE: Regex =
+        Regex::new(r#"<script[^>]*type=["']application/json["'][^>]*>(?P<payload>.*?)</script>"#)
+            .unwrap();
     static ref REEL_CODE_RE: Regex = Regex::new(r"/reel/([A-Za-z0-9_-]+)").unwrap();
     static ref POST_CODE_RE: Regex = Regex::new(r"/p/([A-Za-z0-9_-]+)").unwrap();
 }
@@ -165,10 +164,13 @@ fn deep_search_video_versions(obj: &Value, current_path: &str, depth: usize) -> 
                                 if let Some(url_str) = url_value.as_str() {
                                     let normalized_url = normalize_instagram_url(url_str);
                                     // Для video_versions всегда считаем это видео (как в threads_parser.py)
-                                    if normalized_url.starts_with("http") && (normalized_url.contains(".mp4") || normalized_url.contains("cdninstagram") || normalized_url.contains("o1/v/t2/f2/m")) {
-                                        let video_type = version_obj
-                                            .get("type")
-                                            .and_then(|v| v.as_u64());
+                                    if normalized_url.starts_with("http")
+                                        && (normalized_url.contains(".mp4")
+                                            || normalized_url.contains("cdninstagram")
+                                            || normalized_url.contains("o1/v/t2/f2/m"))
+                                    {
+                                        let video_type =
+                                            version_obj.get("type").and_then(|v| v.as_u64());
                                         // Приоритет: чем больше video_type, тем лучше (103 > 102 > 101)
                                         let priority = 10 + video_type.unwrap_or(0);
                                         found.push(VideoUrl {
@@ -239,31 +241,31 @@ fn deep_search_image_versions(obj: &Value, current_path: &str, depth: usize) -> 
                                         .get("width")
                                         .and_then(|v| v.as_u64())
                                         .unwrap_or(0);
-                                        if let Some(url_value) = candidate_obj.get("url") {
-                                            if let Some(url_str) = url_value.as_str() {
-                                                let normalized = normalize_instagram_url(url_str);
-                                                // Для image_versions2.candidates всегда считаем это изображением
-                                                // image_versions2.candidates уже валидные изображения из поста
-                                                // Исключаем только очень маленькие изображения (меньше 200px) - это могут быть аватары
-                                                // НО: если это единственное изображение (max_width == 0), берем его
-                                                if normalized.starts_with("http") {
-                                                    // Дополнительная проверка: исключаем аватары по URL
-                                                    let url_lower = normalized.to_lowercase();
-                                                    let is_avatar = url_lower.contains("t51.2885-19")
-                                                        || url_lower.contains("profile_pic");
+                                    if let Some(url_value) = candidate_obj.get("url") {
+                                        if let Some(url_str) = url_value.as_str() {
+                                            let normalized = normalize_instagram_url(url_str);
+                                            // Для image_versions2.candidates всегда считаем это изображением
+                                            // image_versions2.candidates уже валидные изображения из поста
+                                            // Исключаем только очень маленькие изображения (меньше 200px) - это могут быть аватары
+                                            // НО: если это единственное изображение (max_width == 0), берем его
+                                            if normalized.starts_with("http") {
+                                                // Дополнительная проверка: исключаем аватары по URL
+                                                let url_lower = normalized.to_lowercase();
+                                                let is_avatar = url_lower.contains("t51.2885-19")
+                                                    || url_lower.contains("profile_pic");
 
-                                                    if !is_avatar {
-                                                        // Если это первое изображение или размер >= 200px, берем его
-                                                        if width >= 200 || max_width == 0 {
-                                                            if width > max_width {
-                                                                max_width = width;
-                                                                best_candidate = Some(normalized);
-                                                            }
+                                                if !is_avatar {
+                                                    // Если это первое изображение или размер >= 200px, берем его
+                                                    if width >= 200 || max_width == 0 {
+                                                        if width > max_width {
+                                                            max_width = width;
+                                                            best_candidate = Some(normalized);
                                                         }
                                                     }
                                                 }
                                             }
                                         }
+                                    }
                                 }
                             }
                             if let Some(url) = best_candidate {
@@ -293,8 +295,11 @@ fn deep_search_image_versions(obj: &Value, current_path: &str, depth: usize) -> 
                                                 .unwrap_or(0);
                                             if let Some(url_value) = candidate_obj.get("url") {
                                                 if let Some(url_str) = url_value.as_str() {
-                                                    let normalized = normalize_instagram_url(url_str);
-                                                    if normalized.starts_with("http") && is_image_url(&normalized) {
+                                                    let normalized =
+                                                        normalize_instagram_url(url_str);
+                                                    if normalized.starts_with("http")
+                                                        && is_image_url(&normalized)
+                                                    {
                                                         if width > max_width {
                                                             max_width = width;
                                                             best_candidate = Some(normalized);
@@ -332,7 +337,9 @@ fn deep_search_image_versions(obj: &Value, current_path: &str, depth: usize) -> 
                                 if let Some(image_url) = img_obj.get("imageURL") {
                                     if let Some(url_str) = image_url.as_str() {
                                         let normalized = normalize_instagram_url(url_str);
-                                        if normalized.starts_with("http") && is_image_url(&normalized) {
+                                        if normalized.starts_with("http")
+                                            && is_image_url(&normalized)
+                                        {
                                             found.push(normalized);
                                         }
                                     } else if let Some(url_obj) = image_url.as_object() {
@@ -341,8 +348,11 @@ fn deep_search_image_versions(obj: &Value, current_path: &str, depth: usize) -> 
                                             if let Some(list_array) = url_list.as_array() {
                                                 if let Some(first_url) = list_array.first() {
                                                     if let Some(url_str) = first_url.as_str() {
-                                                        let normalized = normalize_instagram_url(url_str);
-                                                        if normalized.starts_with("http") && is_image_url(&normalized) {
+                                                        let normalized =
+                                                            normalize_instagram_url(url_str);
+                                                        if normalized.starts_with("http")
+                                                            && is_image_url(&normalized)
+                                                        {
                                                             found.push(normalized);
                                                         }
                                                     }
@@ -376,19 +386,25 @@ fn deep_search_image_versions(obj: &Value, current_path: &str, depth: usize) -> 
                                                         .get("width")
                                                         .and_then(|v| v.as_u64())
                                                         .unwrap_or(0);
-                                                    if let Some(url_value) = candidate_obj.get("url") {
+                                                    if let Some(url_value) =
+                                                        candidate_obj.get("url")
+                                                    {
                                                         if let Some(url_str) = url_value.as_str() {
-                                                            let normalized = normalize_instagram_url(url_str);
-                                                // Строгая фильтрация для карусели
-                                                if normalized.starts_with("http") && is_image_url(&normalized) {
-                                                    // Дополнительная проверка: исключаем очень маленькие изображения (аватары)
-                                                    if width >= 200 || max_width == 0 {
-                                                        if width > max_width {
-                                                            max_width = width;
-                                                            best_candidate = Some(normalized);
-                                                        }
-                                                    }
-                                                }
+                                                            let normalized =
+                                                                normalize_instagram_url(url_str);
+                                                            // Строгая фильтрация для карусели
+                                                            if normalized.starts_with("http")
+                                                                && is_image_url(&normalized)
+                                                            {
+                                                                // Дополнительная проверка: исключаем очень маленькие изображения (аватары)
+                                                                if width >= 200 || max_width == 0 {
+                                                                    if width > max_width {
+                                                                        max_width = width;
+                                                                        best_candidate =
+                                                                            Some(normalized);
+                                                                    }
+                                                                }
+                                                            }
                                                         }
                                                     }
                                                 }
@@ -410,19 +426,49 @@ fn deep_search_image_versions(obj: &Value, current_path: &str, depth: usize) -> 
             // Рекурсивно ищем в значениях, НО ИСКЛЮЧАЕМ связанные посты и другие элементы
             // Эти ключи могут содержать изображения из других постов, аватары и т.д.
             let excluded_keys = [
-                "relatedPosts", "related_posts", "replies", "threadItems", "thread_items",
-                "replyThreads", "reply_threads", "parentPost", "parent_post",
-                "quotedPost", "quoted_post", "repost", "repostOf", "repost_of",
-                "thread", "threads", "reply", "replies", "quoted", "quoted_post",
-                "user", "users", "author", "authors", // Аватары пользователей
-                "profile_pic_url", "profilePicUrl", "profile_picture", "hd_profile_pic_url_info",
-                "facepile_top_likers", "top_likers", // Аватары лайкнувших
-                "preview_comments", "comments", // Изображения в комментариях
-                "related_media", "suggested_users", "suggestedPosts",
-                "edge_media_to_parent_comment", "edge_media_to_comment", // Комментарии
-                "edge_related_profiles", "edge_owner_to_timeline_media", // Связанные профили
-                "edge_liked_by", "edge_media_preview_like", // Лайки
-                "edge_media_to_caption", "edge_media_to_sponsor_user", // Дополнительная информация
+                "relatedPosts",
+                "related_posts",
+                "replies",
+                "threadItems",
+                "thread_items",
+                "replyThreads",
+                "reply_threads",
+                "parentPost",
+                "parent_post",
+                "quotedPost",
+                "quoted_post",
+                "repost",
+                "repostOf",
+                "repost_of",
+                "thread",
+                "threads",
+                "reply",
+                "replies",
+                "quoted",
+                "quoted_post",
+                "user",
+                "users",
+                "author",
+                "authors", // Аватары пользователей
+                "profile_pic_url",
+                "profilePicUrl",
+                "profile_picture",
+                "hd_profile_pic_url_info",
+                "facepile_top_likers",
+                "top_likers", // Аватары лайкнувших
+                "preview_comments",
+                "comments", // Изображения в комментариях
+                "related_media",
+                "suggested_users",
+                "suggestedPosts",
+                "edge_media_to_parent_comment",
+                "edge_media_to_comment", // Комментарии
+                "edge_related_profiles",
+                "edge_owner_to_timeline_media", // Связанные профили
+                "edge_liked_by",
+                "edge_media_preview_like", // Лайки
+                "edge_media_to_caption",
+                "edge_media_to_sponsor_user", // Дополнительная информация
             ];
 
             for (key, value) in map {
@@ -431,7 +477,11 @@ fn deep_search_image_versions(obj: &Value, current_path: &str, depth: usize) -> 
                     continue;
                 }
 
-                if key != "image_versions" && key != "image_versions2" && key != "carousel_media" && key != "video_versions" {
+                if key != "image_versions"
+                    && key != "image_versions2"
+                    && key != "carousel_media"
+                    && key != "video_versions"
+                {
                     if value.is_object() || value.is_array() {
                         let new_path = if current_path.is_empty() {
                             key.clone()
@@ -511,13 +561,15 @@ fn find_media_by_id<'a>(obj: &'a Value, target_post_id: &str, depth: usize) -> O
                     if let Some(media_obj) = data_map.get("media") {
                         if let Some(media_map) = media_obj.as_object() {
                             // Проверяем id - он должен начинаться с post_id (формат "post_id_user_id")
-                            let id_match = media_map.get("id")
+                            let id_match = media_map
+                                .get("id")
                                 .and_then(|v| v.as_str())
                                 .map(|id_str| id_str.starts_with(target_post_id))
                                 .unwrap_or(false);
 
                             // Проверяем pk
-                            let pk_match = media_map.get("pk")
+                            let pk_match = media_map
+                                .get("pk")
                                 .map(|pk| {
                                     if let Some(pk_str) = pk.as_str() {
                                         pk_str == target_post_id
@@ -593,7 +645,8 @@ fn find_media_in_json_filtered(
                                     // Для video_versions всегда считаем это видео (как в threads_parser.py)
                                     // В threads_parser.py проверяется только 'http' in video_url.lower()
                                     if normalized.starts_with("http") {
-                                        let video_type = version_obj.get("type").and_then(|v| v.as_u64());
+                                        let video_type =
+                                            version_obj.get("type").and_then(|v| v.as_u64());
                                         let priority = 10 + video_type.unwrap_or(0);
                                         video_items.push(VideoUrl {
                                             url: normalized,
@@ -630,20 +683,30 @@ fn find_media_in_json_filtered(
                                                         .get("width")
                                                         .and_then(|v| v.as_u64())
                                                         .unwrap_or(0);
-                                                    if let Some(url_value) = candidate_obj.get("url") {
+                                                    if let Some(url_value) =
+                                                        candidate_obj.get("url")
+                                                    {
                                                         if let Some(url_str) = url_value.as_str() {
-                                                            let normalized = normalize_instagram_url(url_str);
+                                                            let normalized =
+                                                                normalize_instagram_url(url_str);
                                                             // Для image_versions2.candidates из карусели всегда считаем это изображением
                                                             // Исключаем только аватары по URL и очень маленькие изображения
                                                             if normalized.starts_with("http") {
-                                                                let url_lower = normalized.to_lowercase();
-                                                                let is_avatar = url_lower.contains("t51.2885-19")
-                                                                    || url_lower.contains("profile_pic");
+                                                                let url_lower =
+                                                                    normalized.to_lowercase();
+                                                                let is_avatar = url_lower
+                                                                    .contains("t51.2885-19")
+                                                                    || url_lower
+                                                                        .contains("profile_pic");
 
-                                                                if !is_avatar && (width >= 200 || max_width == 0) {
+                                                                if !is_avatar
+                                                                    && (width >= 200
+                                                                        || max_width == 0)
+                                                                {
                                                                     if width > max_width {
                                                                         max_width = width;
-                                                                        best_candidate = Some(normalized);
+                                                                        best_candidate =
+                                                                            Some(normalized);
                                                                     }
                                                                 }
                                                             }
@@ -686,7 +749,8 @@ fn find_media_in_json_filtered(
                                                 if normalized.starts_with("http") {
                                                     // Дополнительная проверка: исключаем аватары по URL
                                                     let url_lower = normalized.to_lowercase();
-                                                    let is_avatar = url_lower.contains("t51.2885-19")
+                                                    let is_avatar = url_lower
+                                                        .contains("t51.2885-19")
                                                         || url_lower.contains("profile_pic");
 
                                                     if !is_avatar {
@@ -748,7 +812,8 @@ fn find_media_in_json_filtered(
                     && !url_lower.contains("profile_pic")
                     && !url_lower.contains("_s150x150")
                     && !url_lower.contains("_s320x320")
-                    && !image_items.contains(&deep_image) {
+                    && !image_items.contains(&deep_image)
+                {
                     image_items.push(deep_image);
                 }
             }
@@ -776,7 +841,8 @@ fn is_image_url(url: &str) -> bool {
         || url_lower.contains("profilepic")
         || url_lower.contains("profile-pic")
         || url_lower.contains("t51.2885-19") // Формат URL аватаров Instagram
-        || (url_lower.contains("_s150x150") && url_lower.contains("t51.2885-19")) {
+        || (url_lower.contains("_s150x150") && url_lower.contains("t51.2885-19"))
+    {
         return false;
     }
 
@@ -789,10 +855,15 @@ fn is_image_url(url: &str) -> bool {
     }
 
     // Исключаем другие паттерны миниатюр
-    if url_lower.contains("_p") && (url_lower.contains("x320") || url_lower.contains("x480") || url_lower.contains("x640")) {
+    if url_lower.contains("_p")
+        && (url_lower.contains("x320") || url_lower.contains("x480") || url_lower.contains("x640"))
+    {
         // Это может быть миниатюра в формате _p320x320, _p480x480 и т.д.
         // Но не исключаем все _p, так как это может быть часть пути
-        if url_lower.contains("_p320x320") || url_lower.contains("_p480x480") || url_lower.contains("_p640x640") {
+        if url_lower.contains("_p320x320")
+            || url_lower.contains("_p480x480")
+            || url_lower.contains("_p640x640")
+        {
             return false;
         }
     }
@@ -800,7 +871,8 @@ fn is_image_url(url: &str) -> bool {
     // Исключаем превью изображений
     if url_lower.contains("stp=dst-jpg")
         || url_lower.contains("thumbnail")
-        || url_lower.contains("preview") {
+        || url_lower.contains("preview")
+    {
         return false;
     }
 
@@ -931,11 +1003,9 @@ fn extract_post_info(data: &Value) -> HashMap<String, String> {
                 .get("like_count")
                 .or_else(|| map.get("likes_count"))
                 .or_else(|| {
-                    map.get("stats")
-                        .and_then(|stats| {
-                            stats.get("like_count")
-                                .or_else(|| stats.get("likes_count"))
-                        })
+                    map.get("stats").and_then(|stats| {
+                        stats.get("like_count").or_else(|| stats.get("likes_count"))
+                    })
                 })
                 .and_then(|v| v.as_u64())
             {
@@ -948,11 +1018,11 @@ fn extract_post_info(data: &Value) -> HashMap<String, String> {
                 .get("share_count")
                 .or_else(|| map.get("shares_count"))
                 .or_else(|| {
-                    map.get("stats")
-                        .and_then(|stats| {
-                            stats.get("share_count")
-                                .or_else(|| stats.get("shares_count"))
-                        })
+                    map.get("stats").and_then(|stats| {
+                        stats
+                            .get("share_count")
+                            .or_else(|| stats.get("shares_count"))
+                    })
                 })
                 .and_then(|v| v.as_u64())
             {
@@ -967,12 +1037,12 @@ fn extract_post_info(data: &Value) -> HashMap<String, String> {
                 .or_else(|| map.get("views_count"))
                 .or_else(|| map.get("play_count"))
                 .or_else(|| {
-                    map.get("stats")
-                        .and_then(|stats| {
-                            stats.get("view_count")
-                                .or_else(|| stats.get("views_count"))
-                                .or_else(|| stats.get("play_count"))
-                        })
+                    map.get("stats").and_then(|stats| {
+                        stats
+                            .get("view_count")
+                            .or_else(|| stats.get("views_count"))
+                            .or_else(|| stats.get("play_count"))
+                    })
                 })
                 .or_else(|| {
                     // Для текстовых постов просмотры могут быть в text_post_app_info.impression_count
@@ -1007,11 +1077,11 @@ fn extract_post_info(data: &Value) -> HashMap<String, String> {
                 .get("reply_count")
                 .or_else(|| map.get("replies_count"))
                 .or_else(|| {
-                    map.get("stats")
-                        .and_then(|stats| {
-                            stats.get("reply_count")
-                                .or_else(|| stats.get("replies_count"))
-                        })
+                    map.get("stats").and_then(|stats| {
+                        stats
+                            .get("reply_count")
+                            .or_else(|| stats.get("replies_count"))
+                    })
                 })
                 .or_else(|| {
                     // Для текстовых постов ответы в text_post_app_info.direct_reply_count
@@ -1029,11 +1099,11 @@ fn extract_post_info(data: &Value) -> HashMap<String, String> {
                 .get("comment_count")
                 .or_else(|| map.get("comments_count"))
                 .or_else(|| {
-                    map.get("stats")
-                        .and_then(|stats| {
-                            stats.get("comment_count")
-                                .or_else(|| stats.get("comments_count"))
-                        })
+                    map.get("stats").and_then(|stats| {
+                        stats
+                            .get("comment_count")
+                            .or_else(|| stats.get("comments_count"))
+                    })
                 })
                 .or_else(|| {
                     // Для текстовых постов комментарии могут быть в text_post_app_info
@@ -1057,11 +1127,11 @@ fn extract_post_info(data: &Value) -> HashMap<String, String> {
                 .get("repost_count")
                 .or_else(|| map.get("reposts_count"))
                 .or_else(|| {
-                    map.get("stats")
-                        .and_then(|stats| {
-                            stats.get("repost_count")
-                                .or_else(|| stats.get("reposts_count"))
-                        })
+                    map.get("stats").and_then(|stats| {
+                        stats
+                            .get("repost_count")
+                            .or_else(|| stats.get("reposts_count"))
+                    })
                 })
                 .or_else(|| {
                     // Для текстовых постов репосты в text_post_app_info.repost_count
@@ -1080,11 +1150,11 @@ fn extract_post_info(data: &Value) -> HashMap<String, String> {
                 .get("quote_count")
                 .or_else(|| map.get("quotes_count"))
                 .or_else(|| {
-                    map.get("stats")
-                        .and_then(|stats| {
-                            stats.get("quote_count")
-                                .or_else(|| stats.get("quotes_count"))
-                        })
+                    map.get("stats").and_then(|stats| {
+                        stats
+                            .get("quote_count")
+                            .or_else(|| stats.get("quotes_count"))
+                    })
                 })
                 .or_else(|| {
                     // Для текстовых постов цитаты в text_post_app_info.quote_count
@@ -1128,7 +1198,10 @@ fn extract_post_info(data: &Value) -> HashMap<String, String> {
                         .or_else(|| music_obj.get("cover_large"))
                         .and_then(|v| v.as_str())
                     {
-                        info.insert("music_cover_url".to_string(), normalize_instagram_url(cover));
+                        info.insert(
+                            "music_cover_url".to_string(),
+                            normalize_instagram_url(cover),
+                        );
                     }
                 }
             }
@@ -1155,7 +1228,8 @@ fn extract_post_info(data: &Value) -> HashMap<String, String> {
                             let nested = extract_post_info(item);
                             for (k, v) in nested {
                                 // Для view_count используем только если еще не нашли
-                                if !info.contains_key(&k) || (k == "view_count" && !has_view_count) {
+                                if !info.contains_key(&k) || (k == "view_count" && !has_view_count)
+                                {
                                     info.insert(k, v);
                                 }
                             }
@@ -1211,7 +1285,8 @@ pub fn extract_post_metadata(html: &str, page_url: &str) -> Result<PostMetadata>
     for script_data in &json_scripts {
         // Ищем медиа (видео и изображения) только из основного поста
         // Используем data.media.id для более точного поиска
-        let (videos, images) = find_media_in_json_filtered(script_data, "", true, &target_code, &target_post_id);
+        let (videos, images) =
+            find_media_in_json_filtered(script_data, "", true, &target_code, &target_post_id);
         all_videos.extend(videos);
         all_images.extend(images);
 
@@ -1261,8 +1336,12 @@ pub fn extract_post_metadata(html: &str, page_url: &str) -> Result<PostMetadata>
         // Пропускаем только явные миниатюры (не из video_versions)
         // Но НЕ фильтруем видео из video_versions, даже если они выглядят как превью
         // Потому что в video_versions все видео имеют одинаковый base URL, но разные параметры
-        if (url_lower.contains("_s") || url_lower.contains("thumbnail") || url_lower.contains("preview"))
-            && !url_lower.contains("o1/v/t2/f2/m") && !url_lower.contains("/v/t2/f2/m") {
+        if (url_lower.contains("_s")
+            || url_lower.contains("thumbnail")
+            || url_lower.contains("preview"))
+            && !url_lower.contains("o1/v/t2/f2/m")
+            && !url_lower.contains("/v/t2/f2/m")
+        {
             continue;
         }
 
@@ -1275,7 +1354,7 @@ pub fn extract_post_metadata(html: &str, page_url: &str) -> Result<PostMetadata>
             // video_type: 103 > 102 > 101 (чем больше, тем лучше)
             let should_replace = match (video.video_type, existing.video_type) {
                 (Some(v_type), Some(e_type)) => v_type > e_type, // Больший video_type = лучше (103 > 102 > 101)
-                (Some(_), None) => true,  // Видео с video_type лучше, чем без
+                (Some(_), None) => true, // Видео с video_type лучше, чем без
                 (None, Some(_)) => false, // Существующее с video_type лучше
                 (None, None) => video.priority > existing.priority, // Если оба без video_type, сравниваем по приоритету
             };
@@ -1327,7 +1406,7 @@ pub fn extract_post_metadata(html: &str, page_url: &str) -> Result<PostMetadata>
                             }
                         }
                         (Some(_), None) => std::cmp::Ordering::Greater, // a лучше (есть video_type)
-                        (None, Some(_)) => std::cmp::Ordering::Less,     // b лучше (есть video_type)
+                        (None, Some(_)) => std::cmp::Ordering::Less,    // b лучше (есть video_type)
                         (None, None) => {
                             // Если оба без video_type, сравниваем по приоритету
                             match a.priority.cmp(&b.priority) {
@@ -1375,10 +1454,7 @@ pub fn extract_post_metadata(html: &str, page_url: &str) -> Result<PostMetadata>
         .get("author")
         .cloned()
         .unwrap_or_else(|| "unknown".to_string());
-    let description = post_info
-        .get("description")
-        .cloned()
-        .unwrap_or_default();
+    let description = post_info.get("description").cloned().unwrap_or_default();
 
     // Извлекаем статистику
     let like_count = post_info
@@ -1476,14 +1552,20 @@ mod tests {
     #[test]
     fn normalize_escaped_slashes() {
         let url = "https:\\/\\/cdninstagram.com\\/video.mp4";
-        assert_eq!(normalize_instagram_url(url), "https://cdninstagram.com/video.mp4");
+        assert_eq!(
+            normalize_instagram_url(url),
+            "https://cdninstagram.com/video.mp4"
+        );
     }
 
     #[test]
     fn normalize_unicode_escape() {
         // & = &
         let url = "https://example.com/path?a=1\\u0026b=2";
-        assert_eq!(normalize_instagram_url(url), "https://example.com/path?a=1&b=2");
+        assert_eq!(
+            normalize_instagram_url(url),
+            "https://example.com/path?a=1&b=2"
+        );
     }
 
     #[test]

@@ -71,7 +71,9 @@ pub async fn execute_download(request: DownloadRequest) -> Result<DownloadOutcom
     let container_path = if metadata.media_type == "video" {
         let target = finalize_video_target(&resolved_output);
         if let Some(video_info) = metadata.video_urls.first() {
-            let video_path = client.download_video(&video_info.url, &target, max_size_mb).await?;
+            let video_path = client
+                .download_video(&video_info.url, &target, max_size_mb)
+                .await?;
             assets.push(video_path.clone());
             video_path
         } else {
@@ -80,7 +82,9 @@ pub async fn execute_download(request: DownloadRequest) -> Result<DownloadOutcom
     } else if metadata.media_type == "photo" {
         let dir_path = finalize_photo_directory(&resolved_output);
         if !metadata.image_urls.is_empty() {
-            let photos = client.download_images(&metadata.image_urls, &dir_path, max_size_mb).await?;
+            let photos = client
+                .download_images(&metadata.image_urls, &dir_path, max_size_mb)
+                .await?;
             assets.extend(photos.iter().cloned());
         }
         dir_path
@@ -115,7 +119,9 @@ pub async fn execute_download_binary(request: DownloadRequest) -> Result<Downloa
     let _container_path = if metadata.media_type == "video" {
         let target = finalize_video_target(&resolved_output);
         if let Some(video_info) = metadata.video_urls.first() {
-            let bytes = client.fetch_video_bytes(&video_info.url, max_size_mb).await?;
+            let bytes = client
+                .fetch_video_bytes(&video_info.url, max_size_mb)
+                .await?;
             metadata_assets.push(target.to_string_lossy().into_owned());
             assets.push(BinaryAsset {
                 filename: target
@@ -145,14 +151,16 @@ pub async fn execute_download_binary(request: DownloadRequest) -> Result<Downloa
                         .unwrap_or_else(|| "jpg".into())
                 } else {
                     // Если не удалось распарсить, пробуем извлечь из пути напрямую
-                    url.split('?').next()
+                    url.split('?')
+                        .next()
                         .and_then(|path| std::path::Path::new(path).extension())
                         .map(|ext| ext.to_string_lossy().to_string())
                         .unwrap_or_else(|| "jpg".into())
                 }
             } else {
                 // Относительный URL - пробуем извлечь расширение из пути
-                url.split('?').next()
+                url.split('?')
+                    .next()
                     .and_then(|path| std::path::Path::new(path).extension())
                     .map(|ext| ext.to_string_lossy().to_string())
                     .unwrap_or_else(|| "jpg".into())
@@ -200,7 +208,10 @@ async fn prepare_download(
     let mut config = if let Some(cfg) = request.runtime_config.clone() {
         cfg
     } else {
-        RuntimeConfig::load_for_with_path::<InstagramProfile>(fallback_root.clone(), request.config_path.clone())?
+        RuntimeConfig::load_for_with_path::<InstagramProfile>(
+            fallback_root.clone(),
+            request.config_path.clone(),
+        )?
     };
 
     if let Some(custom_root) = explicit_root {
@@ -279,7 +290,11 @@ mod tests {
             description: String::new(),
             author: "user".to_string(),
             post_id: id.to_string(),
-            video_urls: vec![VideoUrl { url: "https://cdn.example.com/v.mp4".to_string(), video_type: None, priority: 1 }],
+            video_urls: vec![VideoUrl {
+                url: "https://cdn.example.com/v.mp4".to_string(),
+                video_type: None,
+                priority: 1,
+            }],
             image_urls: vec![],
             music_url: None,
             music_title: None,
@@ -296,12 +311,19 @@ mod tests {
     }
 
     fn make_photo_meta(id: &str) -> PostMetadata {
-        PostMetadata { media_type: "photo".to_string(), video_urls: vec![], ..make_video_meta(id) }
+        PostMetadata {
+            media_type: "photo".to_string(),
+            video_urls: vec![],
+            ..make_video_meta(id)
+        }
     }
 
     #[test]
     fn video_target_adds_mp4() {
-        assert_eq!(finalize_video_target(&PathBuf::from("/tmp/vid")), PathBuf::from("/tmp/vid.mp4"));
+        assert_eq!(
+            finalize_video_target(&PathBuf::from("/tmp/vid")),
+            PathBuf::from("/tmp/vid.mp4")
+        );
     }
 
     #[test]
@@ -312,7 +334,10 @@ mod tests {
 
     #[test]
     fn photo_dir_strips_extension() {
-        assert_eq!(finalize_photo_directory(&PathBuf::from("/tmp/post.jpg")), PathBuf::from("/tmp/post"));
+        assert_eq!(
+            finalize_photo_directory(&PathBuf::from("/tmp/post.jpg")),
+            PathBuf::from("/tmp/post")
+        );
     }
 
     #[test]
@@ -325,14 +350,20 @@ mod tests {
     fn resolve_path_default_video() {
         let base = PathBuf::from("/tmp/dl");
         let meta = make_video_meta("ABC123");
-        assert_eq!(resolve_path(&base, None, &meta), PathBuf::from("/tmp/dl/ABC123.mp4"));
+        assert_eq!(
+            resolve_path(&base, None, &meta),
+            PathBuf::from("/tmp/dl/ABC123.mp4")
+        );
     }
 
     #[test]
     fn resolve_path_default_photo() {
         let base = PathBuf::from("/tmp/dl");
         let meta = make_photo_meta("ABC123");
-        assert_eq!(resolve_path(&base, None, &meta), PathBuf::from("/tmp/dl/ABC123"));
+        assert_eq!(
+            resolve_path(&base, None, &meta),
+            PathBuf::from("/tmp/dl/ABC123")
+        );
     }
 
     #[test]
@@ -340,7 +371,10 @@ mod tests {
         let base = PathBuf::from("/tmp/dl");
         let candidate = PathBuf::from("/abs/output.mp4");
         let meta = make_video_meta("X");
-        assert_eq!(resolve_path(&base, Some(&candidate), &meta), PathBuf::from("/abs/output.mp4"));
+        assert_eq!(
+            resolve_path(&base, Some(&candidate), &meta),
+            PathBuf::from("/abs/output.mp4")
+        );
     }
 
     #[test]
@@ -348,7 +382,10 @@ mod tests {
         let base = PathBuf::from("/tmp/dl");
         let candidate = PathBuf::from("my.mp4");
         let meta = make_video_meta("X");
-        assert_eq!(resolve_path(&base, Some(&candidate), &meta), PathBuf::from("/tmp/dl/my.mp4"));
+        assert_eq!(
+            resolve_path(&base, Some(&candidate), &meta),
+            PathBuf::from("/tmp/dl/my.mp4")
+        );
     }
 }
 
@@ -467,8 +504,11 @@ mod python_api {
             let root = output_root
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from(DEFAULT_OUTPUT_ROOT));
-            let config =
-                RuntimeConfig::load_for_with_path::<InstagramProfile>(root, path.map(PathBuf::from)).map_err(to_py_err)?;
+            let config = RuntimeConfig::load_for_with_path::<InstagramProfile>(
+                root,
+                path.map(PathBuf::from),
+            )
+            .map_err(to_py_err)?;
             Ok(Self { inner: config })
         }
 
