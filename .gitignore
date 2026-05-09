@@ -1,0 +1,6 @@
+/target/
+/downloads/
+*.env
+*_config.json
+.idea/
+Cargo.lock

@@ -1,0 +1,34 @@
+[package]
+name = "insave_core"
+version = "0.1.0"
+license = "MIT"
+edition = "2021"
+
+[lib]
+name = "insave_core"
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = []
+python = ["pyo3"]
+
+[dependencies]
+xsave-common = { git = "https://github.com/2Xsave/2xsave_common", branch = "main" }
+anyhow = "1.0"
+clap = { version = "4.5", features = ["derive"] }
+lazy_static = "1.4"
+rand = "0.8"
+regex = "1.10"
+reqwest = { version = "0.11", features = ["json", "gzip", "brotli", "deflate", "stream", "cookies", "rustls-tls"] }
+reqwest_cookie_store = "0.6"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.38", features = ["macros", "rt-multi-thread", "fs"] }
+url = "2.5"
+percent-encoding = "2.3"
+chrono = { version = "0.4", features = ["serde", "clock"] }
+pyo3 = { version = "0.21", optional = true, features = ["extension-module", "serde"] }
+
+[[bin]]
+name = "insave_core"
+path = "src/main.rs"
