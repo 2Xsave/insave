@@ -158,7 +158,7 @@ fn deep_search_video_versions(obj: &Value, current_path: &str, depth: usize) -> 
         Value::Object(map) => {
             if let Some(video_versions) = map.get("video_versions") {
                 if let Some(versions_array) = video_versions.as_array() {
-                    for (_idx, version) in versions_array.iter().enumerate() {
+                    for version in versions_array.iter() {
                         if let Some(version_obj) = version.as_object() {
                             if let Some(url_value) = version_obj.get("url") {
                                 if let Some(url_str) = url_value.as_str() {
@@ -188,15 +188,13 @@ fn deep_search_video_versions(obj: &Value, current_path: &str, depth: usize) -> 
 
             // Рекурсивно ищем в значениях
             for (key, value) in map {
-                if key != "video_versions" {
-                    if value.is_object() || value.is_array() {
-                        let new_path = if current_path.is_empty() {
-                            key.clone()
-                        } else {
-                            format!("{}.{}", current_path, key)
-                        };
-                        found.extend(deep_search_video_versions(value, &new_path, depth + 1));
-                    }
+                if key != "video_versions" && (value.is_object() || value.is_array()) {
+                    let new_path = if current_path.is_empty() {
+                        key.clone()
+                    } else {
+                        format!("{}.{}", current_path, key)
+                    };
+                    found.extend(deep_search_video_versions(value, &new_path, depth + 1));
                 }
             }
         }
@@ -256,11 +254,11 @@ fn deep_search_image_versions(obj: &Value, current_path: &str, depth: usize) -> 
 
                                                 if !is_avatar {
                                                     // Если это первое изображение или размер >= 200px, берем его
-                                                    if width >= 200 || max_width == 0 {
-                                                        if width > max_width {
-                                                            max_width = width;
-                                                            best_candidate = Some(normalized);
-                                                        }
+                                                    if (width >= 200 || max_width == 0)
+                                                        && width > max_width
+                                                    {
+                                                        max_width = width;
+                                                        best_candidate = Some(normalized);
                                                     }
                                                 }
                                             }
@@ -299,11 +297,10 @@ fn deep_search_image_versions(obj: &Value, current_path: &str, depth: usize) -> 
                                                         normalize_instagram_url(url_str);
                                                     if normalized.starts_with("http")
                                                         && is_image_url(&normalized)
+                                                        && width > max_width
                                                     {
-                                                        if width > max_width {
-                                                            max_width = width;
-                                                            best_candidate = Some(normalized);
-                                                        }
+                                                        max_width = width;
+                                                        best_candidate = Some(normalized);
                                                     }
                                                 }
                                             }
@@ -397,12 +394,12 @@ fn deep_search_image_versions(obj: &Value, current_path: &str, depth: usize) -> 
                                                                 && is_image_url(&normalized)
                                                             {
                                                                 // Дополнительная проверка: исключаем очень маленькие изображения (аватары)
-                                                                if width >= 200 || max_width == 0 {
-                                                                    if width > max_width {
-                                                                        max_width = width;
-                                                                        best_candidate =
-                                                                            Some(normalized);
-                                                                    }
+                                                                if (width >= 200 || max_width == 0)
+                                                                    && width > max_width
+                                                                {
+                                                                    max_width = width;
+                                                                    best_candidate =
+                                                                        Some(normalized);
                                                                 }
                                                             }
                                                         }
@@ -481,15 +478,14 @@ fn deep_search_image_versions(obj: &Value, current_path: &str, depth: usize) -> 
                     && key != "image_versions2"
                     && key != "carousel_media"
                     && key != "video_versions"
+                    && (value.is_object() || value.is_array())
                 {
-                    if value.is_object() || value.is_array() {
-                        let new_path = if current_path.is_empty() {
-                            key.clone()
-                        } else {
-                            format!("{}.{}", current_path, key)
-                        };
-                        found.extend(deep_search_image_versions(value, &new_path, depth + 1));
-                    }
+                    let new_path = if current_path.is_empty() {
+                        key.clone()
+                    } else {
+                        format!("{}.{}", current_path, key)
+                    };
+                    found.extend(deep_search_image_versions(value, &new_path, depth + 1));
                 }
             }
         }
@@ -632,8 +628,8 @@ fn find_media_in_json_filtered(
         }
     }
 
-    if let Some(media) = media_obj {
-        if let Value::Object(media_map) = media {
+    if let Some(Value::Object(media_map)) = media_obj {
+        {
             // Ищем video_versions в найденном media объекте
             if let Some(video_versions) = media_map.get("video_versions") {
                 if let Some(versions_array) = video_versions.as_array() {
@@ -702,12 +698,11 @@ fn find_media_in_json_filtered(
                                                                 if !is_avatar
                                                                     && (width >= 200
                                                                         || max_width == 0)
+                                                                    && width > max_width
                                                                 {
-                                                                    if width > max_width {
-                                                                        max_width = width;
-                                                                        best_candidate =
-                                                                            Some(normalized);
-                                                                    }
+                                                                    max_width = width;
+                                                                    best_candidate =
+                                                                        Some(normalized);
                                                                 }
                                                             }
                                                         }
@@ -755,11 +750,11 @@ fn find_media_in_json_filtered(
 
                                                     if !is_avatar {
                                                         // Если это первое изображение или размер >= 200px, берем его
-                                                        if width >= 200 || max_width == 0 {
-                                                            if width > max_width {
-                                                                max_width = width;
-                                                                best_candidate = Some(normalized);
-                                                            }
+                                                        if (width >= 200 || max_width == 0)
+                                                            && width > max_width
+                                                        {
+                                                            max_width = width;
+                                                            best_candidate = Some(normalized);
                                                         }
                                                     }
                                                 }
@@ -1251,9 +1246,7 @@ fn extract_post_info(data: &Value) -> HashMap<String, String> {
             if item.is_object() || item.is_array() {
                 let nested = extract_post_info(item);
                 for (k, v) in nested {
-                    if !info.contains_key(&k) {
-                        info.insert(k, v);
-                    }
+                    info.entry(k).or_insert(v);
                 }
             }
         }
@@ -1293,9 +1286,7 @@ pub fn extract_post_metadata(html: &str, page_url: &str) -> Result<PostMetadata>
         // Ищем информацию о посте
         let info = extract_post_info(script_data);
         for (k, v) in info {
-            if !post_info.contains_key(&k) {
-                post_info.insert(k, v);
-            }
+            post_info.entry(k).or_insert(v);
         }
     }
 

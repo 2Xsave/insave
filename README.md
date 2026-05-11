@@ -1,150 +1,114 @@
-# insave_core
+<div align="center">
 
-`insave_core` — асинхронная библиотека и CLI‑утилита на Rust для скачивания контента из Instagram (рилсы, посты) и сохранения структурированных метаданных. Крейт можно использовать напрямую из Rust/CLI или собирать как Python‑модуль через `pyo3`.
+# 📸 insave_core
+**Rust-библиотека и CLI для скачивания рилсов и постов Instagram (видео, фото, карусели)**
 
-## Возможности
+[![CI](https://github.com/2Xsave/insave/actions/workflows/ci.yml/badge.svg?style=for-the-badge)](https://github.com/2Xsave/insave/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+[![Crate](https://img.shields.io/badge/Crate-insave__core-orange?style=for-the-badge&logo=rust)](https://github.com/2Xsave/insave)
 
-- Загрузка видео из рилсов Instagram по публичной ссылке
-- Загрузка изображений из постов Instagram (включая карусели)
-- Автоматическое извлечение метаданных через HTML (JSON блоки в `<script>` тегах)
-- Поддержка MP4 видео и JPEG/PNG изображений
-- Гибкое управление User‑Agent, прокси и cookies через файл конфигурации и переменные окружения
-- Повторные попытки с джиттером, управление таймаутами
-- Автоматическое сохранение JSON‑описания выгрузки в каталоге ассетов
-- Поддержка Python биндингов через `pyo3`
+</div>
 
-## Архитектура
+## ✨ Возможности
 
-| Модуль | Назначение |
-| --- | --- |
-| `cli` | Определение аргументов командной строки (URL, пути вывода, флаги пропуска проверки). |
-| `main` | Точка входа CLI, формирование `DownloadRequest` и вывод итогов. |
-| `lib` | Общедоступное API (`execute_download`, структуры `DownloadRequest`/`DownloadOutcome`, Python биндинг). |
-| `client` | HTTP‑клиент Instagram: управление идентичностями, cookies, прокси, скачивание медиа, сохранение метаданных. |
-| `metadata` | Извлечение метаданных из HTML (поиск JSON блоков, извлечение `video_versions`, `image_versions2`, нормализация URL). |
-| `config` | Загрузка конфигурации из файла и переменных окружения. |
-| `constants` | Константы (User-Agent строки, базовые URL). |
+- Скачивание видео из рилсов (`/reel/`) и изображений из постов (`/p/`)
+- Поддержка каруселей (несколько фото в одном посте)
+- Парсинг метаданных через JSON-блоки в `<script>` тегах
+- Ротация User-Agent, поддержка прокси и cookies
+- Повторные попытки с джиттером и управление таймаутами
+- Python-биндинги через pyo3/maturin
 
-## Использование
-
-### CLI
+## 🚀 Быстрый старт (CLI)
 
 ```bash
-# Скачать рилс
-cargo run --release -- https://www.instagram.com/reel/DLcgOuZqx4_/
-
-# Скачать пост
-cargo run --release -- https://www.instagram.com/p/ABC123/
-
-# Указать путь сохранения
-cargo run --release -- https://www.instagram.com/reel/DLcgOuZqx4_/ --output ./downloads/video.mp4
-
-# Использовать конфигурационный файл
-cargo run --release -- https://www.instagram.com/reel/DLcgOuZqx4_/ --config instagram_config.json
+cargo run --release -- https://www.instagram.com/reel/ABC123/
+cargo run --release -- https://www.instagram.com/p/DEF456/ --output-root ./downloads
 ```
 
-### Rust API
+### Аргументы
+
+| Аргумент | Описание |
+|---|---|
+| `url` | Публичная ссылка на рилс или пост (обязателен) |
+| `--output` | Желаемое имя файла или каталога |
+| `--output-root` | Корень файлов выгрузки |
+| `--config` | Явный путь к JSON-конфигу |
+| `--skip-check` | Пропустить предварительную проверку |
+
+## 🦀 Rust API
 
 ```rust
 use insave_core::{execute_download, DownloadRequest};
-use std::path::PathBuf;
 
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let request = DownloadRequest {
-        url: "https://www.instagram.com/reel/DLcgOuZqx4_/".to_string(),
-        output: None,
-        skip_check: false,
-        output_root: Some(PathBuf::from("./downloads")),
-        config_path: None,
-        runtime_config: None,
-    };
+let request = DownloadRequest {
+    url: "https://www.instagram.com/reel/ABC123/".to_string(),
+    output: None,
+    skip_check: false,
+    output_root: None,
+    config_path: None,
+    runtime_config: None,
+    max_size_mb: None,
+};
 
-    let outcome = execute_download(request).await?;
-    println!("Скачано: {:?}", outcome.assets);
-    Ok(())
-}
+let outcome = execute_download(request).await?;
 ```
 
-### Python API
+## 🐍 Python API
+
+Сборка Python-модуля:
+
+```bash
+cargo build --release --features python
+# либо используйте maturin для упаковки в wheel
+maturin develop
+```
+
+Использование:
 
 ```python
-import insave_core
+from insave_core import download_as_files, download_as_binary
 
-# Скачать в файлы
-outcome = insave_core.download_as_files(
-    url="https://www.instagram.com/reel/DLcgOuZqx4_/",
-    output_root="./downloads"
-)
-print(f"Скачано: {outcome.assets}")
+files = download_as_files(url="https://www.instagram.com/reel/ABC123/")
 
-# Скачать в память (binary)
-outcome = insave_core.download_as_binary(
-    url="https://www.instagram.com/reel/DLcgOuZqx4_/"
-)
-for asset in outcome.assets:
-    print(f"Файл: {asset.filename}, размер: {len(asset.content)}")
+binary = download_as_binary(url="https://www.instagram.com/p/DEF456/")
+for asset in binary.assets:
+    print(asset.filename, len(asset.content))
 ```
 
-## Конфигурация
+`download_as_binary` не создаёт файлы на диске — все данные живут в памяти. `download_as_files` сохраняет медиа и `metadata.json` рядом с ассетами.
 
-Создайте файл `instagram_config.json`:
+## ⚙️ Конфигурация
+
+Настройки берутся из `instagram_config.json` (путь можно переопределить через `INSTAGRAM_CONFIG_PATH`).
+
+Пример конфига:
 
 ```json
 {
-  "cookies": {
-    "sessionid": "your_session_id"
-  },
-  "desktop_user_agents": [
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36..."
-  ],
-  "mobile_user_agents": [
-    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36..."
-  ],
-  "proxies": [],
+  "cookies": { "sessionid": "your_session_id" },
+  "proxies": ["socks5://127.0.0.1:9050"],
   "max_retries": 3,
   "retry_backoff": 1.25,
   "request_timeout": 15.0,
-  "output_dir": "downloads",
-  "accept_language": "ru-RU,ru;q=0.9",
-  "metadata_filename": "metadata.json"
+  "output_dir": "downloads"
 }
 ```
 
-Или используйте переменные окружения:
+### Переменные окружения
 
-- `INSTAGRAM_CONFIG_PATH` — путь к конфигурационному файлу
-- `INSAVE_COOKIES_JSON` — JSON строка с cookies
-- `INSAVE_COOKIE` — строка cookies в формате `key=value;key2=value2`
-- `INSAVE_PROXIES` — список прокси через запятую
-- `INSAVE_MAX_RETRIES` — максимальное количество повторов
-- `INSAVE_RETRY_BACKOFF` — задержка между повторами (секунды)
-- `INSAVE_REQUEST_TIMEOUT` — таймаут запроса (секунды)
-- `INSAVE_ACCEPT_LANGUAGE` — язык для заголовка Accept-Language
+| Переменная | Описание |
+|---|---|
+| `INSTAGRAM_CONFIG_PATH` | Путь к JSON-конфигу |
+| `INSAVE_COOKIES_JSON` | JSON-строка с парами cookie |
+| `INSAVE_COOKIE` | Простая строка `"a=b; c=d"` |
+| `INSAVE_PROXIES` | Список прокси через запятую |
+| `INSAVE_MAX_RETRIES` | Количество попыток повтора HTTP |
+| `INSAVE_RETRY_BACKOFF` | Базовая задержка между повторами (секунды) |
+| `INSAVE_REQUEST_TIMEOUT` | Таймаут запроса (секунды) |
+| `INSAVE_ACCEPT_LANGUAGE` | Значение заголовка `Accept-Language` |
 
-## Сборка
+Приоритет: переменные окружения → значения из файла → значения по умолчанию.
 
-```bash
-# Обычная сборка
-cargo build --release
+## 📄 Лицензия
 
-# С Python биндингами
-cargo build --release --features python
-```
-
-## Особенности реализации
-
-- **Извлечение видео**: Парсер ищет `video_versions` в JSON блоках HTML (структура `xdt_api__v1__media__shortcode__web_info.items[0]`), выбирает версию с лучшим качеством (максимальный `type`)
-- **Извлечение изображений**: Парсер ищет `image_versions2.candidates` для одиночных постов и `carousel_media` для каруселей, выбирает лучшее качество
-- **Нормализация URL**: Декодирует экранированные символы (`\/`, `\u0026`, `\u00253D`) и URL-кодирование
-- **Рекурсивный поиск**: Глубокий поиск `video_versions` и `image_versions2` на любом уровне вложенности JSON
-- **Удаление дубликатов**: Оставляет версию видео с максимальным приоритетом (качеством)
-
-## Поддерживаемые типы контента
-
-- **Рилсы** (`/reel/`) — видео контент
-- **Посты** (`/p/`) — одиночные изображения или карусели изображений
-
-## Лицензия
-
-См. основной проект TTSave.
+MIT — см. [LICENSE](LICENSE).
