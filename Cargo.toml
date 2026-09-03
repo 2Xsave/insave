@@ -3,6 +3,12 @@ name = "insave_core"
 version = "0.1.0"
 license = "MIT"
 edition = "2021"
+description = "Instagram media downloader: reels, posts and carousels. Library, CLI and Python module."
+repository = "https://github.com/2Xsave/insave"
+homepage = "https://github.com/2Xsave/insave"
+readme = "README.md"
+keywords = ["instagram", "downloader", "media", "scraper", "async"]
+categories = ["multimedia", "command-line-utilities", "api-bindings"]
 
 [lib]
 name = "insave_core"
